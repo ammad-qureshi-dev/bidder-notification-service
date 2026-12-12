@@ -21,7 +21,7 @@
                 <tr>
                     <td style="padding:32px 32px 8px 32px;">
                         <p style="margin:0 0 16px 0; font-size:16px; color:#1f2937; line-height:1.5;">
-                            Hi ${data.fullName}!
+                            Hi<#if data.fullName?has_content> ${data.fullName}</#if>!
                         </p>
                         <p style="margin:0 0 24px 0; font-size:16px; color:#4b5563; line-height:1.6;">
                             We received a request to reset your <strong>Bidder</strong> password. Click the button

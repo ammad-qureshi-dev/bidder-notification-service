@@ -7,12 +7,9 @@ import java.util.*;
 
 import javax.naming.directory.NoSuchAttributeException;
 
-import com.bidder.notification_service.external.services.AuthAndIdentityService;
 import com.bidder.notification_service.mappers.NotificationMapper;
 import com.bidder.notification_service.repositories.NotificationRepository;
-import dtos.response.AppUserDto;
 import freemarker.template.TemplateException;
-import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import models.ContactType;
@@ -32,36 +29,25 @@ import static com.bidder.notification_service.utils.Constants.APP_USER;
 @RequiredArgsConstructor
 public class NotificationService {
 
-	private final EmailService emailService;
+	private final EmailServiceV2 emailServiceV2;
 	private final MobileService mobileService;
 	private final AppNotificationService appNotificationService;
-	private final AuthAndIdentityService authAndIdentityService;
 	private final NotificationRepository notificationRepository;
 
 	public List<SendNotificationResponse> send(NotifyRequest request)
-			throws NoSuchAttributeException, TemplateException, MessagingException, IOException {
+			throws NoSuchAttributeException, TemplateException, IOException {
 
 		var sentResponses = new ArrayList<SendNotificationResponse>();
 		var appUserId = request.recipientId();
 
-		var appUser = authAndIdentityService.getAppUser(appUserId);
-
-		if (appUser.isEmpty()) {
-			log.error("No user found with app-user-id = {}", appUserId);
-		}
-
-		prefillAppUserInfo(appUser.get(), request);
-
-		Map<ContactType, String> preferredContacts;
-
-		if (request.recipientConfig() != null && !request.recipientConfig().isEmpty()) {
-			preferredContacts = request.recipientConfig();
-		} else {
-			preferredContacts = getPreferredContacts(appUser.get());
-		}
-
 		// Always send APP notification
 		sentResponses.add(appNotificationService.notify(request, APP_USER));
+
+		Map<ContactType, String> preferredContacts = request.recipientConfig();
+		if (preferredContacts == null || preferredContacts.isEmpty()) {
+			log.error("Error contacting app-user-id = {} | No contacts found | Full request: {}", appUserId, request);
+			throw new NoSuchElementException();
+		}
 
 		for (var entry : preferredContacts.entrySet()) {
 			var type = entry.getKey();
@@ -69,7 +55,7 @@ public class NotificationService {
 
 			try {
 				if (type == ContactType.EMAIL) {
-					sentResponses.add(emailService.notify(request, value));
+					sentResponses.add(emailServiceV2.notify(request, value));
 				} else if (type == ContactType.PHONE) {
 					sentResponses.add(mobileService.notify(request, value));
 				}
@@ -104,52 +90,5 @@ public class NotificationService {
 		}
 
 		return n.get();
-	}
-
-	/**
-	 * Gets the app-user's preferred contacts when no recipientConfig is provided to
-	 * send a notification. If no contact is found, it sends an APP-type
-	 * notification to set up contact method(s)
-	 * 
-	 * @param appUser
-	 *            app user DTO
-	 * @return map pair of ContactType and it's value
-	 */
-	private Map<ContactType, String> getPreferredContacts(AppUserDto appUser) {
-		var preferredContact = appUser.contact();
-
-		// ToDo: break down this if-statement
-		if (preferredContact != null) {
-			if (preferredContact.type() != null && preferredContact.value() != null) {
-				var validContactTypes = Set.of(ContactType.PHONE, ContactType.EMAIL);
-				if (validContactTypes.contains(preferredContact.type())) {
-					return Map.of(preferredContact.type(), preferredContact.value());
-				}
-			}
-		}
-
-		var allContacts = authAndIdentityService.getContactMethods(appUser.id());
-
-		if (allContacts != null && !allContacts.isEmpty()) {
-			return allContacts;
-		}
-
-		log.error("App-user with this id = {} does not have any contact methods set up", appUser.id());
-		return Collections.emptyMap();
-	}
-
-	/**
-	 * Retrieves user data like name and fills templateData with the information
-	 * 
-	 * @param request
-	 */
-	private void prefillAppUserInfo(AppUserDto appUser, NotifyRequest request) {
-		var templateData = request.templateData();
-
-		if (templateData == null || templateData.isEmpty() || appUser == null) {
-			return;
-		}
-
-		templateData.put("fullName", appUser.fullName());
 	}
 }

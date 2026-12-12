@@ -27,8 +27,7 @@ public class KafkaConsumerConfig {
 	@Bean
 	public ConsumerFactory<String, NotifyRequest> consumerFactory(
 			@Value("${spring.kafka.bootstrap-servers}") String bootstrapServers,
-			@Value("${spring.kafka.consumer.group-id}") String groupId,
-			KafkaClientProperties kafkaClientProperties) {
+			@Value("${spring.kafka.consumer.group-id}") String groupId, KafkaClientProperties kafkaClientProperties) {
 		Map<String, Object> configProps = new HashMap<>(kafkaClientProperties.properties());
 		configProps.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
 		configProps.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);

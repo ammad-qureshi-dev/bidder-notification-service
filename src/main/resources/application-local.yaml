@@ -20,20 +20,6 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-  mail:
-    port: 587
-    host: 'smtp.gmail.com'
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PWD}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-        debug: false
-        transport:
-          protocol: 'smtp'
   output:
     ansi:
       enabled: ALWAYS
@@ -48,7 +34,7 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 server:
-  port: 8081
+  port: ${PORT:8081}
 
 logging:
   level:
@@ -57,12 +43,8 @@ logging:
 
 retry-limit: 3
 
-internal-services:
-  identity-and-auth-service: http://localhost:8084
+client-url: ${CLIENT_URL}
 
-identity-and-auth-service:
-  get-preferred-contact: /api/v1/app-user/contacts/preferred-contact-method
-  get-contact-methods: /api/v1/app-user/contacts
-  get-app-user: /api/v1/app-user/{userId}
-
-client-url: http://localhost:3000
+email:
+  api-key: ${RESEND_EMAIL_API_KEY}
+  from: ${MAIL_USERNAME}

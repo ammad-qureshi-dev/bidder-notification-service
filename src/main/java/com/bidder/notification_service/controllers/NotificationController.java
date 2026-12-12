@@ -10,7 +10,6 @@ import javax.naming.directory.NoSuchAttributeException;
 
 import com.bidder.notification_service.services.NotificationService;
 import freemarker.template.TemplateException;
-import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import models.ContactType;
 import models.NotificationStatus;
@@ -26,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
 import response.ApiResponse;
 
 @RestController
-@RequestMapping("/api/v1/notification")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class NotificationController {
 
@@ -39,7 +38,7 @@ public class NotificationController {
 			var response = notificationService.send(request);
 			return ResponseEntity.ok()
 					.body(ApiResponse.<List<SendNotificationResponse>>builder().data(response).build());
-		} catch (RuntimeException | NoSuchAttributeException | TemplateException | MessagingException | IOException e) {
+		} catch (RuntimeException | NoSuchAttributeException | TemplateException | IOException e) {
 			throw new RuntimeException(e);
 		}
 	}
