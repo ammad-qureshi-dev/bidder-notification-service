@@ -31,6 +31,7 @@ public class NotificationController {
 
 	private final NotificationService notificationService;
 
+	// ToDo: add filter to check if userRole=ADMIN is calling this endpoint
 	@PostMapping("/send")
 	public ResponseEntity<ApiResponse<List<SendNotificationResponse>>> sendNotification(
 			@RequestBody NotifyRequest request) {
